@@ -236,7 +236,11 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           var F = d.free && P.free;   /* the free chapter: its own words, no "payment received", a button to the full report */
-          if (F) { P.genH = F.genH; P.genP = F.genP; P.readyH = F.readyH; P.readyP = F.readyP; P.failH = F.failH; P.failP = F.failP; }
+          if (F) {
+            P.genH = F.genH; P.genP = F.genP; P.readyH = F.readyH; P.readyP = F.readyP; P.failH = F.failH; P.failP = F.failP;
+            var help = paid.querySelector('.paid-help'); if (help) help.textContent = F.help;   /* not "questions about the payment" */
+            if (d.report === 'generating') document.title = F.genH;
+          }
           if (d.status === 'paid' && !F) what(d);
           if (d.status === 'paid' && d.report === 'ready' && d.download) {
             show(P.readyH, P.readyP);
