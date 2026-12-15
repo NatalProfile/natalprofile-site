@@ -1,8 +1,8 @@
 /* NatalProfile service worker — offline shell + PWA install. Cache name changes with every asset change.
    Only complete answers (200, same site) are kept: no error pages, no partial (206) answers; at most MAX_PAGES
    visited pages, the oldest go first (the site has ~6000 pages). */
-const CACHE = 'np-e453477d';
-const PRECACHE = ["./", "./404.html", "./manifest.json", "./favicon.png", "./assets/np.css?v=e453477d", "./assets/np.js?v=e453477d", "./assets/np-fx.js?v=e453477d", "./assets/fonts/inter-latin.woff2", "./img/stars.svg"];
+const CACHE = 'np-8bd236bc';
+const PRECACHE = ["./", "./404.html", "./manifest.json", "./favicon.png", "./assets/np.css?v=8bd236bc", "./assets/np.js?v=8bd236bc", "./assets/np-fx.js?v=8bd236bc", "./assets/fonts/inter-latin.woff2", "./img/stars.svg"];
 const MAX_PAGES = 100;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
