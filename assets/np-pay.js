@@ -73,6 +73,47 @@
     try { if (navigator.sendBeacon) navigator.sendBeacon(api + '/api/site/event', JSON.stringify({ e: event, p: product })); } catch (e) {}
   }
 
+  /* reads a details form (fields [data-f], city widgets) into the object the server expects; null + a message if not filled */
+  function collect(form, cities, T, say) {
+    var data = {}, missing = null;
+    Array.prototype.forEach.call(form.querySelectorAll('[data-f]'), function (el) {
+      var v = (el.value || '').trim();
+      if (!v && !missing) missing = el;
+      if (el.type === 'date' && v) { var p = v.split('-'); v = p[2] + '.' + p[1] + '.' + p[0]; }
+      if (el.type === 'time') v = v.slice(0, 5);
+      setPath(data, el.getAttribute('data-f'), v);
+    });
+    if (missing) { say(T.need, true); missing.focus(); return null; }
+    for (var key in cities) {
+      var c = cities[key];
+      if (!c) { say(T.needCity, true); form.querySelector('[data-city="' + key + '"] input').focus(); return null; }
+      /* "birth" / "current" — fields of the solar return and the daily forecast; otherwise <person.>city */
+      var two = key === 'birth' || key === 'current';
+      var base = two ? key + '_' : key.replace(/city$/, '');
+      setPath(data, two ? key + '_city' : key, c.display);
+      setPath(data, base + 'lat', c.lat); setPath(data, base + 'lon', c.lon); setPath(data, base + 'tz', c.tz);
+    }
+    if (!form.querySelector('[data-pay-consent]').checked) { say(T.needConsent, true); return null; }
+    return data;
+  }
+
+  /* the free chapter's details stay only in this browser (localStorage), so "Get the full report" after the chapter
+     opens the card form already filled in; nothing about the visitor is kept on the server for this */
+  var FREE_KEY = 'np_free_form';
+  function saveFree(form, city) {
+    try {
+      var v = {};
+      Array.prototype.forEach.call(form.querySelectorAll('[data-f]'), function (el) { v[el.getAttribute('data-f')] = el.value; });
+      localStorage.setItem(FREE_KEY, JSON.stringify({ v: v, city: city, t: Date.now() }));
+    } catch (e) {}
+  }
+  function loadFree() {
+    try {
+      var s = JSON.parse(localStorage.getItem(FREE_KEY) || 'null');
+      return s && Date.now() - s.t < 30 * 864e5 ? s : null;
+    } catch (e) { return null; }
+  }
+
   Array.prototype.forEach.call(document.querySelectorAll('[data-pay]'), function (box) {
     var T = JSON.parse(box.getAttribute('data-i18n'));
     var api = box.getAttribute('data-api'), lang = box.getAttribute('data-lang');
@@ -98,37 +139,74 @@
       cities[key] = null;
       cityWidget(wrap, api, lang, T, function (r) { cities[key] = r; });
     });
+    /* came from the free chapter ("Get the full report", …#pay): open the form already filled in */
+    var fromFree = false, saved = window.location.hash === '#pay' && box.getAttribute('data-product') === 'natal_full' ? loadFree() : null;
+    if (saved) {
+      fromFree = true;
+      Array.prototype.forEach.call(form.querySelectorAll('[data-f]'), function (el) {
+        var v = saved.v[el.getAttribute('data-f')]; if (v != null) el.value = v;
+      });
+      if (saved.city && 'city' in cities) { cities.city = saved.city; form.querySelector('[data-city="city"] input').value = saved.city.display; }
+      form.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true');
+      var showPay = function () { try { box.scrollIntoView({ block: 'center' }); } catch (e) {} };
+      if (box.hidden) { var obs = new MutationObserver(function () { if (!box.hidden) { obs.disconnect(); showPay(); } }); obs.observe(box, { attributes: true }); }
+      else showPay();
+    }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var data = {}, missing = null;
-      Array.prototype.forEach.call(form.querySelectorAll('[data-f]'), function (el) {
-        var v = (el.value || '').trim();
-        if (!v && !missing) missing = el;
-        if (el.type === 'date' && v) { var p = v.split('-'); v = p[2] + '.' + p[1] + '.' + p[0]; }
-        if (el.type === 'time') v = v.slice(0, 5);
-        setPath(data, el.getAttribute('data-f'), v);
-      });
-      if (missing) { say(T.need, true); missing.focus(); return; }
-      for (var key in cities) {
-        var c = cities[key];
-        if (!c) { say(T.needCity, true); form.querySelector('[data-city="' + key + '"] input').focus(); return; }
-        /* "birth" / "current" — fields of the solar return and the daily forecast; otherwise <person.>city */
-        var two = key === 'birth' || key === 'current';
-        var base = two ? key + '_' : key.replace(/city$/, '');
-        setPath(data, two ? key + '_city' : key, c.display);
-        setPath(data, base + 'lat', c.lat); setPath(data, base + 'lon', c.lon); setPath(data, base + 'tz', c.tz);
-      }
-      if (!form.querySelector('[data-pay-consent]').checked) { say(T.needConsent, true); return; }
+      var data = collect(form, cities, T, say);
+      if (!data) return;
       submit.disabled = true; say(T.wait);
       fetch(api + '/api/site/pay', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ product: box.getAttribute('data-product'), lang: lang, consent: true, data: data, test: testKey || undefined,
+        body: JSON.stringify({ product: box.getAttribute('data-product'), lang: lang, consent: true, data: data, test: testKey || undefined, src: fromFree ? 'free' : undefined,
                                email: (form.querySelector('[data-pay-email]') || {}).value || undefined })
       }).then(function (r) { return r.json(); }).then(function (d) {
         if (d.url) { window.location.href = d.url; return; }
         submit.disabled = false;
         say(d.error === 'rate_limited' ? T.limit : /^invalid_/.test(d.error || '') ? T.need : T.failed, true);
+      }).catch(function () { submit.disabled = false; say(T.failed, true); });
+    });
+  });
+
+  /* Natal report page: free first chapter (/api/site/free). The server answers {code} -> the return page waits for the PDF,
+     {closed} -> the free chapter is not given now (switched off / budget / daily limit) -> into the bot. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-free]'), function (box) {
+    var T = JSON.parse(box.getAttribute('data-i18n'));
+    var api = box.getAttribute('data-api'), lang = box.getAttribute('data-lang'), bot = box.getAttribute('data-bot');
+    var open = box.querySelector('[data-free-open]'), form = box.querySelector('form'), status = form.querySelector('.pay-status');
+    var submit = form.querySelector('button[type="submit"]'), cities = { city: null };
+    function say(text, bad) { status.textContent = text || ''; status.classList.toggle('bad', !!bad); }
+    /* the server already says it is closed: the button simply leads into the bot */
+    fetch(api + '/api/site/pay/methods?lang=' + encodeURIComponent(lang))
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.free === false) box.setAttribute('data-closed', ''); })
+      .catch(function () {});
+    function openForm() {
+      if (box.hasAttribute('data-closed')) { window.open(bot, '_blank', 'noopener'); return; }
+      form.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true');
+      count(api, 'free_open', 'natal_full');
+      var first = form.querySelector('input, select'); if (first) first.focus();
+    }
+    open.addEventListener('click', openForm);
+    cityWidget(form.querySelector('[data-city="city"]'), api, lang, T, function (r) { cities.city = r; });
+    if (window.location.hash === '#free') {
+      try { box.scrollIntoView({ block: 'center' }); } catch (e) {}
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var data = collect(form, cities, T, say);
+      if (!data) return;
+      submit.disabled = true; say(T.wait);
+      fetch(api + '/api/site/free', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang: lang, consent: true, data: data })
+      }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.code) { saveFree(form, cities.city); window.location.href = box.getAttribute('data-paid') + '?c=' + encodeURIComponent(d.code); return; }
+        submit.disabled = false;
+        if (d.closed) { say(T.closed); box.setAttribute('data-closed', ''); window.open(bot, '_blank', 'noopener'); return; }
+        say(d.error === 'free_used' ? T.used : d.error === 'rate_limited' ? T.limit : /^invalid_/.test(d.error || '') ? T.need : T.failed, true);
       }).catch(function () { submit.disabled = false; say(T.failed, true); });
     });
   });
@@ -157,17 +235,23 @@
       fetch(api + '/api/site/pay/status?c=' + encodeURIComponent(code))
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          if (d.status === 'paid') what(d);
+          var F = d.free && P.free;   /* the free chapter: its own words, no "payment received", a button to the full report */
+          if (F) { P.genH = F.genH; P.genP = F.genP; P.readyH = F.readyH; P.readyP = F.readyP; P.failH = F.failH; P.failP = F.failP; }
+          if (d.status === 'paid' && !F) what(d);
           if (d.status === 'paid' && d.report === 'ready' && d.download) {
             show(P.readyH, P.readyP);
             pdf.href = api + d.download; pdf.hidden = false;
             pdf.classList.remove('is-wait'); pdf.removeAttribute('aria-disabled');
             document.title = '✅ ' + P.readyH;
+            if (F) { var buy = paid.querySelector('.paid-buy'); buy.textContent = F.buy; buy.href = F.buyHref; buy.hidden = false; }
             try { pdf.scrollIntoView({ block: 'center', behavior: 'smooth' }); pdf.focus({ preventScroll: true }); } catch (e) {}
           } else if (d.status === 'paid' && d.report === 'generating') {
             show(P.genH, P.genP);
             setTimeout(check, 5000);           /* a report takes a few minutes: keep waiting */
-          } else if (d.status === 'paid' && d.report === 'failed') { pdfOff(); show(P.failH, P.failP); }
+          } else if (d.status === 'paid' && d.report === 'failed') {
+            pdfOff(); show(P.failH, P.failP);
+            if (F) { var link = paid.querySelector('.paid-link'); link.href = F.bot; link.textContent = F.botBtn; link.hidden = false; }
+          }
           else if (d.status === 'paid' && d.report === 'expired') { pdfOff(); show(P.expH, P.expP); }
           else if (d.status === 'paid' && d.link) {
             pdfOff(); show(P.paidH, P.paidP);

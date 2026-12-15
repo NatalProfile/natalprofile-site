@@ -616,4 +616,6 @@ html{overflow-x:clip}.hero-art{overflow:clip;overflow-clip-margin:40px}
 .pf .pf-consent{align-items:flex-start;font-size:14px;line-height:1.45;margin-top:12px}
 .pf .pf-consent input{flex:none;margin-top:2px}
 .pay-box .pf .btn{margin-top:16px}
+.free-box{margin:14px 0 16px}.free-box .btn{width:100%;margin-top:0}.free-box .pf .btn{margin-top:16px}.free-box .pf .sub{font-size:14px;margin:0 0 12px}
+.paid-buy{margin-top:18px}
 .paid-what{display:inline-block;margin:0 0 16px;padding:10px 16px;border:1px solid var(--line-hi);border-radius:12px;background:var(--surface-glass-base);color:var(--text);font-weight:600}
