@@ -35,7 +35,7 @@
     function close() { list.hidden = true; list.textContent = ''; input.setAttribute('aria-expanded', 'false'); }
     input.addEventListener('input', function () {
       onPick(null);
-      clearTimeout(timer);
+      clearTimeout(timer); seq++;   /* an answer to the previous text must not open the list */
       var q = input.value.trim();
       if (q.length < 2) { close(); return; }
       timer = setTimeout(function () {
@@ -48,7 +48,7 @@
             (d.results || []).forEach(function (r) {
               var li = document.createElement('li'), b = document.createElement('button');
               b.type = 'button'; b.setAttribute('role', 'option'); b.textContent = r.display;
-              b.addEventListener('click', function () { onPick(r); input.value = r.display; close(); });
+              b.addEventListener('click', function () { clearTimeout(timer); seq++; onPick(r); input.value = r.display; close(); });
               li.appendChild(b); list.appendChild(li);
             });
             if (!list.children.length) {
@@ -62,7 +62,7 @@
       }, 350);
     });
     input.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') { clearTimeout(timer); seq++; close(); }
       if (e.key === 'ArrowDown' && !list.hidden) { var first = list.querySelector('button'); if (first) { e.preventDefault(); first.focus(); } }
     });
     document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) close(); });
@@ -75,15 +75,17 @@
 
   /* reads a details form (fields [data-f], city widgets) into the object the server expects; null + a message if not filled */
   function collect(form, cities, T, say) {
-    var data = {}, missing = null;
+    var data = {}, missing = null, badDate = null;
     Array.prototype.forEach.call(form.querySelectorAll('[data-f]'), function (el) {
       var v = (el.value || '').trim();
       if (!v && !missing) missing = el;
+      if (el.type === 'date' && v && !el.validity.valid && !badDate) badDate = el;   /* in the future or before 1900 */
       if (el.type === 'date' && v) { var p = v.split('-'); v = p[2] + '.' + p[1] + '.' + p[0]; }
       if (el.type === 'time') v = v.slice(0, 5);
       setPath(data, el.getAttribute('data-f'), v);
     });
     if (missing) { say(T.need, true); missing.focus(); return null; }
+    if (badDate) { say(badDate.validationMessage || T.need, true); badDate.focus(); return null; }
     for (var key in cities) {
       var c = cities[key];
       if (!c) { say(T.needCity, true); form.querySelector('[data-city="' + key + '"] input').focus(); return null; }
@@ -98,7 +100,7 @@
   }
 
   /* the free chapter's details stay only in this browser (localStorage), so "Get the full report" after the chapter
-     opens the card form already filled in; nothing about the visitor is kept on the server for this */
+     opens the card form already filled in. Removed after 7 days (np.js does it on every page) or once a report is paid; nothing about the visitor is kept on the server for this */
   var FREE_KEY = 'np_free_form';
   function saveFree(form, city) {
     try {
@@ -110,7 +112,8 @@
   function loadFree() {
     try {
       var s = JSON.parse(localStorage.getItem(FREE_KEY) || 'null');
-      return s && Date.now() - s.t < 30 * 864e5 ? s : null;
+      if (s && Date.now() - s.t < 7 * 864e5) return s;
+      localStorage.removeItem(FREE_KEY); return null;
     } catch (e) { return null; }
   }
 
@@ -157,6 +160,8 @@
       e.preventDefault();
       var data = collect(form, cities, T, say);
       if (!data) return;
+      var mail = form.querySelector('[data-pay-email]');
+      if (mail && !mail.checkValidity()) { say(mail.validationMessage || T.need, true); mail.focus(); return; }
       submit.disabled = true; say(T.wait);
       fetch(api + '/api/site/pay', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -196,6 +201,7 @@
     }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (box.hasAttribute('data-closed')) { window.open(bot, '_blank', 'noopener'); return; }
       var data = collect(form, cities, T, say);
       if (!data) return;
       submit.disabled = true; say(T.wait);
@@ -241,7 +247,7 @@
             var help = paid.querySelector('.paid-help'); if (help) help.textContent = F.help;   /* not "questions about the payment" */
             if (d.report === 'generating') document.title = F.genH;
           }
-          if (d.status === 'paid' && !F) what(d);
+          if (d.status === 'paid' && !F) { what(d); try { localStorage.removeItem(FREE_KEY); } catch (e) {} }
           if (d.status === 'paid' && d.report === 'ready' && d.download) {
             show(P.readyH, P.readyP);
             pdf.href = api + d.download; pdf.hidden = false;

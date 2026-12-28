@@ -362,7 +362,7 @@ html{overflow-x:clip}.hero-art{overflow:clip;overflow-clip-margin:40px}
 .ch-form label{display:block;font-size:14px;color:var(--muted);margin:16px 0 6px}
 .ch-form input[type=date],.ch-form input[type=time],.ch-form input[type=text]{width:100%;min-height:50px;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line-hi);background:rgba(255,255,255,.04);color:var(--text);color-scheme:dark}
 .ch-form input:disabled{opacity:.45}
-.ch-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ch-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
 .ch-form .ch-check{display:flex;align-items:center;gap:10px;min-height:44px;margin:6px 0 0;color:var(--body);cursor:pointer}
 .ch-check input{width:20px;height:20px;accent-color:var(--gold)}
 .ch-city{position:relative}
@@ -516,7 +516,7 @@ html{overflow-x:clip}.hero-art{overflow:clip;overflow-clip-margin:40px}
   .hv-facts{grid-template-columns:1fr 1fr;gap:26px 0}.hv-facts li:nth-child(3){padding-inline-start:0;border:0}
   .hv-groups{gap:36px}.hv-trust{gap:44px}.hv-inside{gap:40px}
   .sky-grid{grid-template-columns:1fr;gap:28px}
-  .hv-chart{grid-template-columns:1fr;gap:36px}
+  .hv-chart{grid-template-columns:minmax(0,1fr);gap:36px}
 }
 @media (max-width:760px){
   .hv-sec{padding:64px 0}.hv-hero{padding:36px 0 0}.hv-head{margin-bottom:34px}.hv-head p,.hv-lead,.hv-closing p{font-size:17px}
@@ -610,7 +610,7 @@ html{overflow-x:clip}.hero-art{overflow:clip;overflow-clip-margin:40px}
 .pf label.pf-f,.pf .ch-row label{margin:12px 0 0}
 .pf .ch-row{gap:10px}
 .pf select{width:100%;min-height:50px;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line-hi);background:var(--bg-2);color:var(--text);color-scheme:dark}
-.pf-p{margin:16px 0 0;padding:4px 14px 14px;border:1px solid var(--line);border-radius:14px}
+.pf-p{min-width:0;margin:16px 0 0;padding:4px 14px 14px;border:1px solid var(--line);border-radius:14px}
 .pf-p legend{padding:0 6px;font-size:14px;color:var(--gold)}
 .pf .pay-mail{margin:14px 0 0}
 .pf .pf-consent{align-items:flex-start;font-size:14px;line-height:1.45;margin-top:12px}
