@@ -208,7 +208,7 @@ dl.gloss dd{margin:6px 0 0}
 }
 @media (max-width:420px){.stats{grid-template-columns:1fr 1fr}.stat b{font-size:22px}.foot-grid{grid-template-columns:1fr}.wrap{padding:0 16px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
-.tool-note{font-size:13.5px;margin:14px 0 0}.aside-note{font-size:14px;margin:14px 0 0}.sample-wide{margin-top:26px}.closing .sub{margin-inline:auto}.prose small{color:var(--muted)}/* NatalProfile — "Luxury tech" visual layer (loaded after np.css). Tokens: see :root in np.css and DESIGN.md.
+.tool-note{font-size:13.5px;margin:14px 0 0}.aside-note{font-size:14px;margin:14px 0 0}.sample-wide{margin-top:26px}@media (max-width:960px){.sample-wide{margin-top:84px}}.closing .sub{margin-inline:auto}.prose small{color:var(--muted)}/* NatalProfile — "Luxury tech" visual layer (loaded after np.css). Tokens: see :root in np.css and DESIGN.md.
    Rules of this layer:
    - only transform and opacity are animated; shadows and glows live on pseudo-elements and fade by opacity;
    - nothing here changes layout, so there is no layout shift;
@@ -619,3 +619,14 @@ html{overflow-x:clip}.hero-art{overflow:clip;overflow-clip-margin:40px}
 .free-box{margin:14px 0 16px}.free-box .btn{width:100%;margin-top:0}.free-box .pf .btn{margin-top:16px}.free-box .pf .sub{font-size:14px;margin:0 0 12px}
 .paid .paid-buy{margin-left:12px}
 .paid-what{display:inline-block;margin:0 0 16px;padding:10px 16px;border:1px solid var(--line-hi);border-radius:12px;background:var(--surface-glass-base);color:var(--text);font-weight:600}
+/* gift a report: report pages, home page, list of reports */
+.gift-box{margin-top:18px;padding-top:4px;border-top:1px solid var(--line)}
+.gift-box .btn{border-color:var(--line-hi);padding-inline:16px}
+.gift-box .aside-note{margin-top:10px}
+.gift-box .ric,.gift-i .ric{flex:none;color:var(--gold)}
+.gift-p{white-space:nowrap}
+.gift-strip{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;margin:40px 0 56px;padding:24px 28px;border:1px solid var(--line-hi);border-radius:18px;background:var(--panel)}
+.gift-strip h3{margin:0 0 4px;font-size:20px}
+.gift-strip p{margin:0}
+.gift-i .ric{width:36px;height:36px}
+@media (max-width:760px){.gift-strip{grid-template-columns:auto 1fr;gap:14px;padding:20px}.gift-strip .btn{grid-column:1/-1;width:100%}}
