@@ -189,7 +189,7 @@
       .then(function (d) { if (d && d.free === false) box.setAttribute('data-closed', ''); })
       .catch(function () {});
     function openForm() {
-      if (box.hasAttribute('data-closed')) { window.open(bot, '_blank', 'noopener'); return; }
+      if (box.hasAttribute('data-closed')) { window.npOpenBot(bot); return; }
       form.hidden = false; open.hidden = true; open.setAttribute('aria-expanded', 'true');
       count(api, 'free_open', 'natal_full');
       var first = form.querySelector('input, select'); if (first) first.focus();
@@ -201,7 +201,7 @@
     }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (box.hasAttribute('data-closed')) { window.open(bot, '_blank', 'noopener'); return; }
+      if (box.hasAttribute('data-closed')) { window.npOpenBot(bot); return; }
       var data = collect(form, cities, T, say);
       if (!data) return;
       submit.disabled = true; say(T.wait);
@@ -211,7 +211,7 @@
       }).then(function (r) { return r.json(); }).then(function (d) {
         if (d.code) { saveFree(form, cities.city); window.location.href = box.getAttribute('data-paid') + '?c=' + encodeURIComponent(d.code); return; }
         submit.disabled = false;
-        if (d.closed) { say(T.closed); box.setAttribute('data-closed', ''); window.open(bot, '_blank', 'noopener'); return; }
+        if (d.closed) { say(T.closed); box.setAttribute('data-closed', ''); window.npOpenBot(bot); return; }
         say(d.error === 'free_used' ? T.used : d.error === 'rate_limited' ? T.limit : /^invalid_/.test(d.error || '') ? T.need : T.failed, true);
       }).catch(function () { submit.disabled = false; say(T.failed, true); });
     });

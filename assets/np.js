@@ -122,6 +122,36 @@
     });
   }
 
+  /* Telegram links on a computer: t.me does not open in some networks (Russia), so the installed app is opened directly
+     (tg://). If nothing took the focus from the page (no app), t.me opens as before. Phones open the app from t.me by themselves. */
+  var tgBusy = false;
+  function openTelegram(url) {
+    var m = /^https:\/\/t\.me\/([A-Za-z0-9_]+)(?:\?start=([A-Za-z0-9_-]+))?$/.exec(url);
+    if (!m || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) return false;
+    if (tgBusy) return true;
+    tgBusy = true;
+    var left = false;
+    function gone() { left = true; }
+    window.addEventListener('blur', gone);
+    document.addEventListener('visibilitychange', gone);
+    window.location.href = 'tg://resolve?domain=' + m[1] + (m[2] ? '&start=' + m[2] : '');
+    setTimeout(function () {
+      window.removeEventListener('blur', gone);
+      document.removeEventListener('visibilitychange', gone);
+      tgBusy = false;
+      if (left) return;
+      var w = window.open(url, '_blank');
+      if (w) w.opener = null; else window.location.href = url;
+    }, 2000);
+    return true;
+  }
+  window.npOpenBot = function (url) { if (!openTelegram(url)) window.open(url, '_blank', 'noopener'); };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="https://t.me/"]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (openTelegram(a.href)) e.preventDefault();
+  });
+
   /* PWA: register the service worker, show the install button only when the browser offers installation */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register(document.documentElement.getAttribute('data-root') + 'sw.js').catch(function () {});

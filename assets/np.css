@@ -630,3 +630,4 @@ html{overflow-x:clip}.hero-art{overflow:clip;overflow-clip-margin:40px}
 .gift-strip p{margin:0}
 .gift-i .ric{width:36px;height:36px}
 @media (max-width:760px){.gift-strip{grid-template-columns:auto 1fr;gap:14px;padding:20px}.gift-strip .btn{grid-column:1/-1;width:100%}}
+.mc-year-btns{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 30px}
